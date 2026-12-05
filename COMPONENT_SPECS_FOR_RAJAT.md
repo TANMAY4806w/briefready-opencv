@@ -1,8 +1,8 @@
 # BriefReady — Component-by-Component Build Specs (Team OpenCV)
 
-**Workflow Rule:** Build **strictly one milestone at a time** (after **5th Dec, 10:00 AM IST**).  
-- **Rajat:** Copy one milestone spec below into your coding agent, implement & run tests, and send to Tanmay. **If you or your agent find a better engineering approach, you are welcome to implement it**—just keep the shared `src/types/brief.ts` contract intact, avoid bloating MVP scope, and note what you changed.  
-- **Tanmay:** Review against the Gatekeeper Checklist, fix edge cases, polish final UI/UX, log your improvements in the **Tanmay's Improvements Log** below, and merge to `main`.
+**Workflow Rule:** Build **strictly one milestone at a time** (coding only — no documentation writing required from Rajat).  
+- **Rajat (Full-Stack Builder — Backend to UI):** Implement **Milestones 0, 1, 2, and 3** one by one, run tests locally, and push each milestone branch for Tanmay to verify. **If you or your agent find a better engineering approach, you are welcome to implement it**—just keep the shared `src/types/brief.ts` contract intact, avoid bloating MVP scope, and note what you changed.  
+- **Tanmay (Gatekeeper & Verifier):** Verify each milestone against the Gatekeeper Checklist, fix edge cases, polish final UI/UX, and merge to `main`.
 
 ---
 
@@ -36,9 +36,10 @@
 
 ---
 
-## Milestone 0 — Scaffold & Shared Contract (Tanmay, 10:00 AM)
-**Goal:** Lock the shared types before any parallel work so Rajat's agent never drifts.
-- Initialize Next.js 15 (App Router, TypeScript, Tailwind CSS), `shadcn/ui`, `zod`, and `vitest` inside `briefready/`.
+## Milestone 0 — Scaffold & Shared Contract (Rajat builds -> Tanmay verifies)
+**Goal:** Scaffold the Next.js project and lock the shared types before building M1–M3.
+- Push on branch `feat/m0-scaffold` (do NOT push directly to `main`).
+- Initialize Next.js 15 (App Router, TypeScript, Tailwind CSS), `shadcn/ui`, `zod`, and `vitest` inside the repo root.
 - Create `src/types/brief.ts` with exact interfaces & Zod schemas for:
   - `TriageStatus`: `"confirmed" | "unclear" | "missing"`
   - `BriefDimension`: `"deliverables" | "features" | "timeline" | "constraints_budget" | "content_ownership" | "definition_of_done"`
