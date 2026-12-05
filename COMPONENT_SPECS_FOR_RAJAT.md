@@ -6,6 +6,36 @@
 
 ---
 
+## Git & GitHub Workflow for Rajat (How to Push Code)
+**Important:** Never push directly to `main`. Always work on a milestone branch so Tanmay can review and merge cleanly.
+
+1. **Accept Collaborator Invite & Clone (First Time Only):**
+   ```bash
+   git clone https://github.com/TANMAY4806w/briefready-opencv.git
+   cd briefready-opencv
+   npm install
+   ```
+2. **Pull Latest `main` & Create a Milestone Branch:**
+   ```bash
+   git checkout main
+   git pull origin main
+   git checkout -b feat/m1-provenance   # (use feat/m2-llm-api for M2, feat/m3-demo-ui for M3)
+   ```
+3. **Build, Test & Verify Locally (Never Commit `.env.local`):**
+   ```bash
+   npx vitest run
+   git status   # verify .env.local is NOT listed
+   ```
+4. **Commit & Push Your Branch:**
+   ```bash
+   git add .
+   git commit -m "feat(m1): implement deterministic provenance gate and unit tests"
+   git push -u origin feat/m1-provenance
+   ```
+5. **Open a Pull Request on GitHub** into `main` and ping Tanmay on WhatsApp for Gatekeeper review.
+
+---
+
 ## Milestone 0 — Scaffold & Shared Contract (Tanmay, 10:00 AM)
 **Goal:** Lock the shared types before any parallel work so Rajat's agent never drifts.
 - Initialize Next.js 15 (App Router, TypeScript, Tailwind CSS), `shadcn/ui`, `zod`, and `vitest` inside `briefready/`.
