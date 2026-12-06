@@ -34,7 +34,7 @@ const VALID_LLM_JSON = JSON.stringify({
   },
 });
 
-describe("API Route & Multi-LLM Fallback", () => {
+describe("API Route & Multi-LLM Fallback (Component Edge Cases)", () => {
   const originalEnv = process.env;
 
   beforeEach(() => {
@@ -60,10 +60,26 @@ describe("API Route & Multi-LLM Fallback", () => {
     expect(res.status).toBe(400);
   });
 
-  it("falls back to Groq when Gemini returns HTTP 429", async () => {
+  it("rejects inputs longer than 12,000 characters with HTTP 400", async () => {
+    const req = new Request("http://localhost/api/analyze", {
+      method: "POST",
+      body: JSON.stringify({ rawText: "a".repeat(12005) }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+  });
+
+  it("repairs malformed JSON with 1 retry on the same provider", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response("Rate limited", { status: 429 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: "{bad json" } }],
+          }),
+          { status: 200 }
+        )
+      )
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -78,6 +94,27 @@ describe("API Route & Multi-LLM Fallback", () => {
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(result.providerUsed).toBe("groq");
+  });
+
+  it("falls back across Groq -> OpenRouter -> Gemini on errors", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("Rate limited", { status: 429 }))
+      .mockResolvedValueOnce(new Response("Server error", { status: 500 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: VALID_LLM_JSON }] } }],
+          }),
+          { status: 200 }
+        )
+      );
+
+    const result = await extractWithFallback(
+      "We need a modern website with a contact form."
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.providerUsed).toBe("gemini");
     expect(result.extraction.items[0].label).toBe("Contact Form");
   });
 });

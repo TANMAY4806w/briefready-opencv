@@ -27,6 +27,8 @@ Freelancers and small teams routinely receive informal client requests (e.g., *"
 ---
 
 ## Repository Reference Docs
+- [`docs/ARCHITECTURE_AND_EDGE_CASES.md`](docs/ARCHITECTURE_AND_EDGE_CASES.md) — 3-stage pipeline & backend/security edge cases handled
+- [`docs/EVALUATION_REPORT.md`](docs/EVALUATION_REPORT.md) — Component-wise Vitest & Golden Dataset live evaluation results
 - [`docs/BriefReady_Problem_Statement.txt`](docs/BriefReady_Problem_Statement.txt) — Official hackathon problem statement & rules
 - [`docs/BriefReady_Team_OpenCV_Round1_Plan.pdf`](docs/BriefReady_Team_OpenCV_Round1_Plan.pdf) — Team OpenCV's Round 1 architecture & product plan
 

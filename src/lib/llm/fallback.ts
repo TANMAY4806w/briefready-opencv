@@ -32,9 +32,9 @@ const PROVIDER_CHAIN: Array<{
   envKey: string;
   fn: (rawText: string, repairHint?: string) => Promise<string>;
 }> = [
-  { name: "gemini", envKey: "GEMINI_API_KEY", fn: callGemini },
   { name: "groq", envKey: "GROQ_API_KEY", fn: callGroq },
   { name: "openrouter", envKey: "OPENROUTER_API_KEY", fn: callOpenRouter },
+  { name: "gemini", envKey: "GEMINI_API_KEY", fn: callGemini },
 ];
 
 export async function extractWithFallback(rawText: string): Promise<{
