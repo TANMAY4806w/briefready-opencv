@@ -29,7 +29,6 @@ Freelancers and small teams routinely receive informal client requests (e.g., *"
 ## Repository Reference Docs
 - [`docs/BriefReady_Problem_Statement.txt`](docs/BriefReady_Problem_Statement.txt) — Official hackathon problem statement & rules
 - [`docs/BriefReady_Team_OpenCV_Round1_Plan.pdf`](docs/BriefReady_Team_OpenCV_Round1_Plan.pdf) — Team OpenCV's Round 1 architecture & product plan
-- [`COMPONENT_SPECS_FOR_RAJAT.md`](COMPONENT_SPECS_FOR_RAJAT.md) — Component-by-component build specs & gatekeeper checklist
 
 ---
 
