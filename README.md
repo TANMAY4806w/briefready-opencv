@@ -1,6 +1,7 @@
 # BriefReady — Zero-Assumption Project Brief Reviewer
 
 > **CodeAstra India 2026 — National Hackathon (Team OpenCV)**  
+> **Live App:** https://briefready-opencv.vercel.app/  
 > Turn vague, unstructured client requests into quote-locked project briefs, deliverables checklists, and risk-prioritised client questions—without silent AI assumptions.
 
 ---
