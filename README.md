@@ -34,6 +34,18 @@ Freelancers and small teams routinely receive informal client requests (e.g., *"
 
 ---
 
+## Live Application Screenshots
+
+| Input & Sample Briefs | Triage & Quote-Highlighting |
+| :---: | :---: |
+| ![Input Workspace](docs/screenshots/01-input-workspace.png) | ![Triage and Quotes](docs/screenshots/02-triage-and-quotes.png) |
+
+| Editable Brief & Deliverables Checklist | Prioritised Client Questions |
+| :---: | :---: |
+| ![Editable Brief](docs/screenshots/03-editable-brief.png) | ![Client Questions](docs/screenshots/04-client-questions.png) |
+
+---
+
 ## Local Setup (Environment Variables)
 Create a `.env.local` file in the project root (never committed to Git):
 ```env
