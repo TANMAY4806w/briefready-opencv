@@ -15,7 +15,8 @@ const ALL_DIMENSIONS: BriefDimension[] = [
 
 /**
  * Computes a deterministic 0-100 Scope Readiness Score across the 6 core brief dimensions.
- * Confirmed = 1.0, Mixed Confirmed+Unclear = 0.65, Unclear = 0.4, Missing = 0.0.
+ * Within each dimension, items are averaged (Confirmed = 1.0, Unclear = 0.4, Missing = 0.0)
+ * so resolving any Unclear or Missing item always increases the score monotonically.
  */
 export function computeReadinessScore(items: VerifiedItem[]): {
   score: number;
@@ -30,19 +31,13 @@ export function computeReadinessScore(items: VerifiedItem[]): {
       continue;
     }
 
-    const hasConfirmed = dimItems.some((i) => i.status === "confirmed");
-    const hasUnclear = dimItems.some((i) => i.status === "unclear");
-    const allMissing = dimItems.every((i) => i.status === "missing");
+    const dimSum = dimItems.reduce((acc, item) => {
+      if (item.status === "confirmed") return acc + 1.0;
+      if (item.status === "unclear") return acc + 0.4;
+      return acc;
+    }, 0);
 
-    if (allMissing) {
-      total += 0;
-    } else if (hasConfirmed && !hasUnclear) {
-      total += 1.0;
-    } else if (hasConfirmed && hasUnclear) {
-      total += 0.65;
-    } else {
-      total += 0.4;
-    }
+    total += dimSum / dimItems.length;
   }
 
   const score = Math.round((total / ALL_DIMENSIONS.length) * 100);

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Copy, Download, History } from "lucide-react";
+import { Check, Copy, Download, History, Printer, RotateCcw } from "lucide-react";
 import type { AnalyzeResponse, CompiledBriefData, RawClientQuestion } from "@/types/brief";
 
 interface ExportBarProps {
@@ -10,6 +10,7 @@ interface ExportBarProps {
   questions: RawClientQuestion[];
   history: AnalyzeResponse[];
   onSelectHistory: (item: AnalyzeResponse) => void;
+  onReset: () => void;
 }
 
 export function formatBriefAsMarkdown(
@@ -67,6 +68,7 @@ export function ExportBar({
   questions,
   history,
   onSelectHistory,
+  onReset,
 }: ExportBarProps) {
   const [copiedBrief, setCopiedBrief] = useState(false);
 
@@ -89,7 +91,7 @@ export function ExportBar({
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+    <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -116,6 +118,24 @@ export function ExportBar({
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
           Export .md
+        </button>
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"
+        >
+          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+          Print / Save PDF
+        </button>
+
+        <button
+          type="button"
+          onClick={onReset}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          New Brief
         </button>
       </div>
 

@@ -2,10 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 const TARGET_URL =
-  process.env.EVAL_URL || "https://briefready-opencv.vercel.app/api/analyze";
+  process.env.EVAL_URL || "http://localhost:3000/api/analyze";
 
 const datasetPath = path.resolve(process.cwd(), "tests/golden-dataset.json");
 const dataset = JSON.parse(fs.readFileSync(datasetPath, "utf-8"));
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function runEval() {
   console.log(`Running Golden Dataset Evaluation against: ${TARGET_URL}`);
@@ -18,13 +20,31 @@ async function runEval() {
   let vagueMatchedTotal = 0;
   let scoreBoundPasses = 0;
 
-  for (const testCase of dataset) {
+  for (let idx = 0; idx < dataset.length; idx++) {
+    const testCase = dataset[idx];
+    if (idx > 0) await sleep(5000);
+
     const start = Date.now();
-    const res = await fetch(TARGET_URL, {
+    let res = await fetch(TARGET_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rawText: testCase.rawText }),
+      body: JSON.stringify({
+        rawText: testCase.rawText,
+        archetype: testCase.archetype || "general",
+      }),
     });
+
+    if (res.status === 503 || res.status === 429) {
+      await sleep(8000);
+      res = await fetch(TARGET_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rawText: testCase.rawText,
+          archetype: testCase.archetype || "general",
+        }),
+      });
+    }
 
     const elapsed = Date.now() - start;
     if (!res.ok) {
@@ -34,7 +54,7 @@ async function runEval() {
         category: testCase.category,
         ok: false,
         status: res.status,
-        error: errBody.slice(0, 180),
+        error: errBody.slice(0, 140),
         elapsed,
       });
       continue;
@@ -42,7 +62,6 @@ async function runEval() {
 
     const data = await res.json();
 
-    // 1. Check 0% fabricated confirmed quotes
     const badConfirmed = (data.items || []).filter(
       (i) =>
         i.status === "confirmed" &&
@@ -53,13 +72,11 @@ async function runEval() {
     );
     fabricatedLeaks += badConfirmed.length;
 
-    // 2. Check 100% "To be confirmed" lock on missing items
     const badMissing = (data.items || []).filter(
       (i) => i.status === "missing" && i.detail !== "To be confirmed"
     );
     tbcViolations += badMissing.length;
 
-    // 3. Vague-term recall
     const detectedVague = new Set(
       (data.vagueHits || []).map((v) => v.term.toLowerCase())
     );
@@ -71,7 +88,6 @@ async function runEval() {
       }
     }
 
-    // 4. Score bounds
     let boundOk = true;
     if (
       typeof testCase.expectMaxScore === "number" &&

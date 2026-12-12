@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { extractWithFallback } from "@/lib/llm/fallback";
 import { applyProvenanceGate } from "@/lib/provenance/gate";
+import { applyArchetypeLens } from "@/lib/provenance/archetypeCheck";
 import { computeReadinessScore } from "@/lib/provenance/readinessScore";
-import type { AnalyzeResponse } from "@/types/brief";
+import { ProjectArchetypeSchema, type AnalyzeResponse } from "@/types/brief";
 
 const RequestSchema = z.object({
   rawText: z
@@ -11,6 +12,7 @@ const RequestSchema = z.object({
     .trim()
     .min(15, "Please paste at least 15 characters describing a project request.")
     .max(12000, "Project request is too long (maximum 12,000 characters)."),
+  archetype: ProjectArchetypeSchema.default("general"),
 });
 
 // Lightweight in-memory sliding-window rate limiter (25 req / 60s per IP)
@@ -49,23 +51,29 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: message }, { status: 400 });
     }
 
-    const { rawText } = parsed.data;
+    const { rawText, archetype } = parsed.data;
     const { extraction, providerUsed, latencyMs } =
       await extractWithFallback(rawText);
 
     const gated = applyProvenanceGate(rawText, extraction);
-    const readiness = computeReadinessScore(gated.items);
+    const lensed = applyArchetypeLens({
+      archetype,
+      items: gated.items,
+      questions: extraction.clientQuestions,
+    });
+    const readiness = computeReadinessScore(lensed.items);
 
     const response: AnalyzeResponse = {
       requestId: crypto.randomUUID(),
       rawText,
+      archetype,
       providerUsed,
       latencyMs,
       readinessScore: readiness.score,
       readinessBand: readiness.band,
-      items: gated.items,
+      items: lensed.items,
       vagueHits: gated.vagueHits,
-      clientQuestions: extraction.clientQuestions,
+      clientQuestions: lensed.questions,
       compiledBrief: gated.compiledBrief,
     };
 

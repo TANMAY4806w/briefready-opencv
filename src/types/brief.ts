@@ -23,6 +23,14 @@ export const ReadinessBandSchema = z.enum([
 ]);
 export type ReadinessBand = z.infer<typeof ReadinessBandSchema>;
 
+export const ProjectArchetypeSchema = z.enum([
+  "general",
+  "marketing_website",
+  "web_mobile_app",
+  "ui_ux_design",
+]);
+export type ProjectArchetype = z.infer<typeof ProjectArchetypeSchema>;
+
 export const RawExtractedItemSchema = z.object({
   id: z.string(),
   dimension: BriefDimensionSchema,
@@ -71,6 +79,7 @@ export interface VerifiedItem extends RawExtractedItem {
   unverifiedCitation: boolean;
   vagueTerms: string[];
   userConfirmed: boolean;
+  sourceTurn?: number;
 }
 
 export interface VagueTermHit {
@@ -97,6 +106,8 @@ export interface CompiledBriefData {
 export interface AnalyzeResponse {
   requestId: string;
   rawText: string;
+  followUpTexts?: string[];
+  archetype?: ProjectArchetype;
   providerUsed: "gemini" | "groq" | "openrouter";
   latencyMs: number;
   readinessScore: number;
@@ -106,3 +117,5 @@ export interface AnalyzeResponse {
   clientQuestions: RawClientQuestion[];
   compiledBrief: CompiledBriefData;
 }
+
+export type EditedFieldsMap = Record<string, boolean>;

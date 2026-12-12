@@ -5,6 +5,7 @@ import type { VagueTermHit, VerifiedItem } from "@/types/brief";
 
 interface OriginalPaneProps {
   rawText: string;
+  followUpTexts?: string[];
   items: VerifiedItem[];
   vagueHits: VagueTermHit[];
   activeItemId: string | null;
@@ -17,23 +18,13 @@ interface TextSegment {
   isActive: boolean;
 }
 
-export function OriginalPane({
-  rawText,
-  items,
-  vagueHits,
-  activeItemId,
-}: OriginalPaneProps) {
-  const activeSpanRef = useRef<HTMLSpanElement | null>(null);
-
-  useEffect(() => {
-    if (activeItemId && activeSpanRef.current) {
-      activeSpanRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-    }
-  }, [activeItemId]);
-
+function renderHighlightedBlock(
+  text: string,
+  turnItems: VerifiedItem[],
+  turnVagueHits: VagueTermHit[],
+  activeItemId: string | null,
+  activeSpanRef: React.MutableRefObject<HTMLSpanElement | null>
+) {
   const spans: Array<{
     start: number;
     end: number;
@@ -41,7 +32,7 @@ export function OriginalPane({
     itemId: string | null;
   }> = [];
 
-  for (const item of items) {
+  for (const item of turnItems) {
     if (
       item.startOffset !== null &&
       item.endOffset !== null &&
@@ -57,7 +48,7 @@ export function OriginalPane({
     }
   }
 
-  for (const hit of vagueHits) {
+  for (const hit of turnVagueHits) {
     spans.push({
       start: hit.startOffset,
       end: hit.endOffset,
@@ -66,19 +57,16 @@ export function OriginalPane({
     });
   }
 
-  // Sort by start offset, preferring active item or confirmed spans on overlap
   spans.sort((a, b) => a.start - b.start || a.end - b.end);
 
-  // Build non-overlapping segments
   const segments: TextSegment[] = [];
   let cursor = 0;
 
   for (const span of spans) {
     if (span.start < cursor) {
-      // If the active item overlaps, still allow highlighting if cursor hasn't passed it
       if (span.itemId && span.itemId === activeItemId && span.end > cursor) {
         segments.push({
-          text: rawText.slice(cursor, span.end),
+          text: text.slice(cursor, span.end),
           kind: span.kind,
           itemId: span.itemId,
           isActive: true,
@@ -90,7 +78,7 @@ export function OriginalPane({
 
     if (span.start > cursor) {
       segments.push({
-        text: rawText.slice(cursor, span.start),
+        text: text.slice(cursor, span.start),
         kind: "plain",
         itemId: null,
         isActive: false,
@@ -98,7 +86,7 @@ export function OriginalPane({
     }
 
     segments.push({
-      text: rawText.slice(span.start, span.end),
+      text: text.slice(span.start, span.end),
       kind: span.kind,
       itemId: span.itemId,
       isActive: span.itemId !== null && span.itemId === activeItemId,
@@ -106,14 +94,60 @@ export function OriginalPane({
     cursor = span.end;
   }
 
-  if (cursor < rawText.length) {
+  if (cursor < text.length) {
     segments.push({
-      text: rawText.slice(cursor),
+      text: text.slice(cursor),
       kind: "plain",
       itemId: null,
       isActive: false,
     });
   }
+
+  return segments.map((seg, idx) => {
+    if (seg.kind === "plain") {
+      return <React.Fragment key={idx}>{seg.text}</React.Fragment>;
+    }
+
+    const baseClass =
+      seg.kind === "confirmed"
+        ? "bg-emerald-100/90 text-emerald-950 border-b-2 border-emerald-500 rounded-xs px-0.5"
+        : "bg-amber-100/90 text-amber-950 border-b-2 border-amber-500 rounded-xs px-0.5";
+
+    const activeClass = seg.isActive
+      ? "ring-2 ring-blue-600 ring-offset-1 bg-blue-100 text-slate-950 font-medium"
+      : "";
+
+    return (
+      <span
+        key={idx}
+        ref={seg.isActive ? activeSpanRef : undefined}
+        className={`${baseClass} ${activeClass} transition-colors`}
+      >
+        {seg.text}
+      </span>
+    );
+  });
+}
+
+export function OriginalPane({
+  rawText,
+  followUpTexts = [],
+  items,
+  vagueHits,
+  activeItemId,
+}: OriginalPaneProps) {
+  const activeSpanRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    if (activeItemId && activeSpanRef.current) {
+      activeSpanRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [activeItemId]);
+
+  const turn0Items = items.filter((i) => !i.sourceTurn || i.sourceTurn === 0);
 
   return (
     <section
@@ -127,49 +161,65 @@ export function OriginalPane({
         >
           Original Client Request (Immutable)
         </h2>
-        <span className="text-xs text-slate-500">
-          {rawText.length} chars
-        </span>
+        <span className="text-xs text-slate-500">{rawText.length} chars</span>
       </div>
 
-      <div className="p-4 text-sm leading-7 text-slate-800 whitespace-pre-wrap break-words max-h-[540px] overflow-y-auto">
-        {segments.map((seg, idx) => {
-          if (seg.kind === "plain") {
-            return <React.Fragment key={idx}>{seg.text}</React.Fragment>;
-          }
+      <div className="p-4 text-sm leading-7 text-slate-800 whitespace-pre-wrap break-words max-h-[540px] overflow-y-auto space-y-4">
+        <div>
+          {renderHighlightedBlock(
+            rawText,
+            turn0Items,
+            vagueHits,
+            activeItemId,
+            activeSpanRef
+          )}
+        </div>
 
-          const baseClass =
-            seg.kind === "confirmed"
-              ? "bg-emerald-100/90 text-emerald-950 border-b-2 border-emerald-500 rounded-xs px-0.5"
-              : "bg-amber-100/90 text-amber-950 border-b-2 border-amber-500 rounded-xs px-0.5";
-
-          const activeClass = seg.isActive
-            ? "ring-2 ring-blue-600 ring-offset-1 bg-blue-100 text-slate-950 font-medium"
-            : "";
-
+        {followUpTexts.map((replyText, idx) => {
+          const turnNum = idx + 1;
+          const turnItems = items.filter((i) => i.sourceTurn === turnNum);
           return (
-            <span
-              key={idx}
-              ref={seg.isActive ? activeSpanRef : undefined}
-              className={`${baseClass} ${activeClass} transition-colors`}
+            <div
+              key={turnNum}
+              className="rounded-lg border border-blue-200 bg-blue-50/40 p-3"
             >
-              {seg.text}
-            </span>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700 mb-1">
+                Client Follow-up Reply #{turnNum}
+              </div>
+              <div className="text-sm leading-6 text-slate-800">
+                {renderHighlightedBlock(
+                  replyText,
+                  turnItems,
+                  [],
+                  activeItemId,
+                  activeSpanRef
+                )}
+              </div>
+            </div>
           );
         })}
       </div>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-600 rounded-b-xl">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-xs bg-emerald-200 border border-emerald-500" aria-hidden="true" />
+          <span
+            className="inline-block h-2.5 w-2.5 rounded-xs bg-emerald-200 border border-emerald-500"
+            aria-hidden="true"
+          />
           Confirmed quote
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-xs bg-amber-200 border border-amber-500" aria-hidden="true" />
+          <span
+            className="inline-block h-2.5 w-2.5 rounded-xs bg-amber-200 border border-amber-500"
+            aria-hidden="true"
+          />
           Unclear / vague term
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-xs bg-blue-100 border border-blue-600" aria-hidden="true" />
+          <span
+            className="inline-block h-2.5 w-2.5 rounded-xs bg-blue-100 border border-blue-600"
+            aria-hidden="true"
+          />
           Selected evidence
         </span>
       </div>
