@@ -437,7 +437,7 @@ export function ReviewPane({
                       ],
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   <Plus className="h-3 w-3" aria-hidden="true" />
                   Add Item
@@ -447,7 +447,7 @@ export function ReviewPane({
                 {compiledBrief.deliverablesChecklist.map((del, idx) => (
                   <div
                     key={del.id}
-                    className="flex items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2 bg-slate-50/50"
+                    className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 bg-slate-50/50"
                   >
                     <input
                       type="checkbox"
@@ -462,7 +462,7 @@ export function ReviewPane({
                         };
                         onUpdateBrief({ ...compiledBrief, deliverablesChecklist: next });
                       }}
-                      className="h-4 w-4 accent-blue-600"
+                      className="h-4 w-4 shrink-0 accent-blue-600"
                     />
                     <input
                       type="text"
@@ -477,14 +477,14 @@ export function ReviewPane({
                         };
                         onUpdateBrief({ ...compiledBrief, deliverablesChecklist: next });
                       }}
-                      className="flex-1 bg-transparent text-sm text-slate-900 focus:outline-none"
+                      className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 focus:outline-none"
                     />
                     {del.userConfirmed ? (
-                      <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800">
+                      <span className="shrink-0 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800">
                         User-Confirmed
                       </span>
                     ) : (
-                      <span className="text-[10px] font-semibold uppercase text-slate-500">
+                      <span className="shrink-0 text-[10px] font-semibold uppercase text-slate-500">
                         {del.status}
                       </span>
                     )}
@@ -497,7 +497,7 @@ export function ReviewPane({
                         );
                         onUpdateBrief({ ...compiledBrief, deliverablesChecklist: next });
                       }}
-                      className="text-slate-400 hover:text-rose-600 cursor-pointer p-0.5"
+                      className="shrink-0 text-slate-400 hover:text-rose-600 cursor-pointer p-0.5"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -525,7 +525,7 @@ export function ReviewPane({
                       "functionalRequirements"
                     )
                   }
-                  className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   <Plus className="h-3 w-3" aria-hidden="true" />
                   Add Req
