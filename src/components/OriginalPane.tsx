@@ -6,6 +6,7 @@ import type { VagueTermHit, VerifiedItem } from "@/types/brief";
 interface OriginalPaneProps {
   rawText: string;
   followUpTexts?: string[];
+  followUpVagueHits?: VagueTermHit[][];
   items: VerifiedItem[];
   vagueHits: VagueTermHit[];
   activeItemId: string | null;
@@ -132,6 +133,7 @@ function renderHighlightedBlock(
 export function OriginalPane({
   rawText,
   followUpTexts = [],
+  followUpVagueHits = [],
   items,
   vagueHits,
   activeItemId,
@@ -178,6 +180,7 @@ export function OriginalPane({
         {followUpTexts.map((replyText, idx) => {
           const turnNum = idx + 1;
           const turnItems = items.filter((i) => i.sourceTurn === turnNum);
+          const turnVague = followUpVagueHits[idx] ?? [];
           return (
             <div
               key={turnNum}
@@ -190,7 +193,7 @@ export function OriginalPane({
                 {renderHighlightedBlock(
                   replyText,
                   turnItems,
-                  [],
+                  turnVague,
                   activeItemId,
                   activeSpanRef
                 )}

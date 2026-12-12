@@ -103,10 +103,13 @@ export interface CompiledBriefData {
   definitionOfDone: string;
 }
 
+export type EditedFieldsMap = Record<string, boolean>;
+
 export interface AnalyzeResponse {
   requestId: string;
   rawText: string;
   followUpTexts?: string[];
+  followUpVagueHits?: VagueTermHit[][];
   archetype?: ProjectArchetype;
   providerUsed: "gemini" | "groq" | "openrouter";
   latencyMs: number;
@@ -116,6 +119,5 @@ export interface AnalyzeResponse {
   vagueHits: VagueTermHit[];
   clientQuestions: RawClientQuestion[];
   compiledBrief: CompiledBriefData;
+  editedFields?: EditedFieldsMap;
 }
-
-export type EditedFieldsMap = Record<string, boolean>;

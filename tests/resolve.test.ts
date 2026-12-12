@@ -128,6 +128,16 @@ describe("Inline Clarification & Follow-Up Resolution", () => {
       sourceTurn: 1,
       existingItems: BASE_ITEMS,
       existingBrief: { ...BASE_BRIEF, timelineMilestones: "Manually locked date" },
+      existingQuestions: [
+        ...BASE_QUESTIONS,
+        {
+          id: "q2-budget",
+          priority: "P0",
+          dimension: "constraints_budget",
+          question: "What is your fixed budget?",
+          reason: "Missing budget",
+        },
+      ],
       editedFields: { projectGoal: true, timelineMilestones: true },
       followUpExtraction: mockFollowUp,
     });
@@ -135,6 +145,11 @@ describe("Inline Clarification & Follow-Up Resolution", () => {
     // Protected manual edits must NEVER be overwritten
     expect(merged.compiledBrief.projectGoal).toBe("My custom edited goal");
     expect(merged.compiledBrief.timelineMilestones).toBe("Manually locked date");
+
+    // Unanswered Turn-0 question on unresolved dimension (constraints_budget) must be preserved
+    expect(merged.clientQuestions.some((q) => q.id === "q2-budget")).toBe(true);
+    // Answered Turn-0 question on timeline must be removed
+    expect(merged.clientQuestions.some((q) => q.id === "q1")).toBe(false);
 
     // Verified follow-up item stays confirmed
     const f1 = merged.items.find((i) => i.id === "turn1-f1")!;
@@ -144,5 +159,24 @@ describe("Inline Clarification & Follow-Up Resolution", () => {
     const f2 = merged.items.find((i) => i.id === "turn1-f2")!;
     expect(f2.status).toBe("unclear");
     expect(f2.unverifiedCitation).toBe(true);
+  });
+
+  it("detects vague terms inside follow-up replies", () => {
+    const merged = mergeFollowUpResolution({
+      followUpText: "Make it modern and launch ASAP.",
+      sourceTurn: 1,
+      existingItems: BASE_ITEMS,
+      existingBrief: BASE_BRIEF,
+      existingQuestions: BASE_QUESTIONS,
+      editedFields: {},
+      followUpExtraction: {
+        items: [],
+        clientQuestions: [],
+        compiledBrief: BASE_BRIEF,
+      },
+    });
+    const terms = merged.followUpVagueHits.map((v) => v.term.toLowerCase());
+    expect(terms).toContain("modern");
+    expect(terms).toContain("asap");
   });
 });

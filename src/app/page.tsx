@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Loader2, Sparkles, ShieldCheck } from "lucide-react";
 import { SAMPLE_BRIEFS } from "@/data/samples";
 import { PROJECT_ARCHETYPES } from "@/data/archetypes";
+import { applyArchetypeLens } from "@/lib/provenance/archetypeCheck";
+import { computeReadinessScore } from "@/lib/provenance/readinessScore";
 import { resolveItemInline } from "@/lib/provenance/resolveMerge";
 import type {
   AnalyzeResponse,
@@ -15,6 +17,7 @@ import type {
 import { OriginalPane } from "@/components/OriginalPane";
 import { ReviewPane } from "@/components/ReviewPane";
 import { ExportBar } from "@/components/ExportBar";
+import { PrintableBrief } from "@/components/PrintableBrief";
 
 const STORAGE_KEY = "briefready_history_v1";
 
@@ -47,6 +50,7 @@ export default function HomePage() {
           setAnalysis(parsed[0]);
           setCompiledBrief(parsed[0].compiledBrief);
           setQuestions(parsed[0].clientQuestions);
+          setEditedFields(parsed[0].editedFields ?? {});
         }
       }
     } catch {
@@ -73,10 +77,11 @@ export default function HomePage() {
 
   const loadAnalysisResult = (data: AnalyzeResponse) => {
     setRawText(data.rawText);
+    setArchetype(data.archetype ?? "general");
     setAnalysis(data);
     setCompiledBrief(data.compiledBrief);
     setQuestions(data.clientQuestions);
-    setEditedFields({});
+    setEditedFields(data.editedFields ?? {});
     setActiveItemId(null);
   };
 
@@ -116,9 +121,59 @@ export default function HomePage() {
 
   const handleUpdateBrief = (updated: CompiledBriefData, fieldKey?: string) => {
     setCompiledBrief(updated);
+    const nextEdited = fieldKey
+      ? { ...editedFields, [fieldKey]: true }
+      : editedFields;
     if (fieldKey) {
-      setEditedFields((prev) => ({ ...prev, [fieldKey]: true }));
+      setEditedFields(nextEdited);
     }
+    if (analysis) {
+      const updatedAnalysis: AnalyzeResponse = {
+        ...analysis,
+        compiledBrief: updated,
+        editedFields: nextEdited,
+      };
+      setAnalysis(updatedAnalysis);
+      persistHistory(updatedAnalysis);
+    }
+  };
+
+  const handleUpdateQuestions = (updated: RawClientQuestion[]) => {
+    setQuestions(updated);
+    if (analysis) {
+      const updatedAnalysis: AnalyzeResponse = {
+        ...analysis,
+        clientQuestions: updated,
+      };
+      setAnalysis(updatedAnalysis);
+      persistHistory(updatedAnalysis);
+    }
+  };
+
+  const handleSelectArchetype = (nextArchetype: ProjectArchetype) => {
+    setArchetype(nextArchetype);
+    if (!analysis) return;
+
+    const baseItems = analysis.items.filter((i) => !i.id.startsWith("arch-"));
+    const baseQuestions = questions.filter((q) => !q.id.startsWith("q-arch-"));
+    const lensed = applyArchetypeLens({
+      archetype: nextArchetype,
+      items: baseItems,
+      questions: baseQuestions,
+    });
+    const readiness = computeReadinessScore(lensed.items);
+
+    const updatedAnalysis: AnalyzeResponse = {
+      ...analysis,
+      archetype: nextArchetype,
+      items: lensed.items,
+      clientQuestions: lensed.questions,
+      readinessScore: readiness.score,
+      readinessBand: readiness.band,
+    };
+    setAnalysis(updatedAnalysis);
+    setQuestions(lensed.questions);
+    persistHistory(updatedAnalysis);
   };
 
   const handleResolveInline = (itemId: string, resolutionText: string) => {
@@ -164,6 +219,7 @@ export default function HomePage() {
           sourceTurn: nextTurn,
           existingItems: analysis.items,
           existingBrief: compiledBrief,
+          existingQuestions: questions,
           editedFields,
         }),
       });
@@ -174,9 +230,11 @@ export default function HomePage() {
         return false;
       }
 
+      const existingVague = analysis.followUpVagueHits ?? [];
       const updatedAnalysis: AnalyzeResponse = {
         ...analysis,
         followUpTexts: [...existingFollowUps, followUpText.trim()],
+        followUpVagueHits: [...existingVague, payload.followUpVagueHits ?? []],
         providerUsed: payload.providerUsed ?? analysis.providerUsed,
         latencyMs: payload.latencyMs ?? analysis.latencyMs,
         items: payload.items,
@@ -297,7 +355,7 @@ export default function HomePage() {
                   type="button"
                   title={arch.shortDesc}
                   aria-pressed={archetype === arch.id}
-                  onClick={() => setArchetype(arch.id)}
+                  onClick={() => handleSelectArchetype(arch.id)}
                   className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     archetype === arch.id
                       ? "border-blue-600 bg-blue-50 text-blue-800 font-semibold"
@@ -327,10 +385,13 @@ export default function HomePage() {
               )}
             </button>
           </div>
-          <p id="request-help" className="text-xs text-slate-500">
-            Quotes are strictly verified against this exact text. Unsettled items are locked to{" "}
-            <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-800">To be confirmed</code>.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <p id="request-help">
+              Quotes are strictly verified against this exact text. Unsettled items are locked to{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-800">To be confirmed</code>.
+            </p>
+            <span>{rawText.length.toLocaleString()} / 12,000 chars</span>
+          </div>
 
           {validationError && (
             <p id="request-error" role="alert" className="text-xs font-medium text-rose-700">
@@ -365,6 +426,7 @@ export default function HomePage() {
                 <OriginalPane
                   rawText={analysis.rawText}
                   followUpTexts={analysis.followUpTexts}
+                  followUpVagueHits={analysis.followUpVagueHits}
                   items={analysis.items}
                   vagueHits={analysis.vagueHits}
                   activeItemId={activeItemId}
@@ -380,63 +442,18 @@ export default function HomePage() {
                   resolvingFollowUp={resolvingFollowUp}
                   onSelectItem={setActiveItemId}
                   onUpdateBrief={handleUpdateBrief}
-                  onUpdateQuestions={setQuestions}
+                  onUpdateQuestions={handleUpdateQuestions}
                   onResolveInline={handleResolveInline}
                   onApplyFollowUp={handleApplyFollowUp}
                 />
               </div>
             </div>
 
-            {/* Clean Print / PDF View */}
-            <article className="print-only space-y-4 text-sm text-slate-900">
-              <div className="border-b-2 border-slate-900 pb-2">
-                <h2 className="text-xl font-bold">BriefReady — Project Brief &amp; Scope Audit</h2>
-                <p className="text-xs text-slate-600">
-                  Scope Readiness: {analysis.readinessScore}% ({analysis.readinessBand}) &bull; Lens:{" "}
-                  {analysis.archetype ?? "general"}
-                </p>
-              </div>
-              <div>
-                <h3 className="font-bold uppercase text-xs text-slate-600">Project Goal</h3>
-                <p>{compiledBrief.projectGoal}</p>
-              </div>
-              <div>
-                <h3 className="font-bold uppercase text-xs text-slate-600">Deliverables Checklist</h3>
-                <ul className="list-disc pl-5">
-                  {compiledBrief.deliverablesChecklist.map((d) => (
-                    <li key={d.id}>
-                      [{d.status === "confirmed" || d.userConfirmed ? "Confirmed" : "To be confirmed"}] {d.item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h3 className="font-bold uppercase text-xs text-slate-600">Timeline &amp; Milestones</h3>
-                <p>{compiledBrief.timelineMilestones}</p>
-              </div>
-              <div>
-                <h3 className="font-bold uppercase text-xs text-slate-600">Constraints &amp; Content Ownership</h3>
-                <p>{compiledBrief.constraintsOwnership}</p>
-              </div>
-              <div>
-                <h3 className="font-bold uppercase text-xs text-slate-600">Definition of Done</h3>
-                <p>{compiledBrief.definitionOfDone}</p>
-              </div>
-              <div>
-                <h3 className="font-bold uppercase text-xs text-slate-600">Prioritised Client Questions</h3>
-                <ol className="list-decimal pl-5">
-                  {questions.map((q) => (
-                    <li key={q.id}>
-                      <strong>[{q.priority}]</strong> {q.question}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div className="border-t border-slate-300 pt-2">
-                <h3 className="font-bold uppercase text-xs text-slate-600">Original Client Request</h3>
-                <p className="whitespace-pre-wrap text-xs text-slate-700">{analysis.rawText}</p>
-              </div>
-            </article>
+            <PrintableBrief
+              analysis={analysis}
+              compiledBrief={compiledBrief}
+              questions={questions}
+            />
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">

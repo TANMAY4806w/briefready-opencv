@@ -5,10 +5,12 @@ import type {
   RawClientQuestion,
   RawLLMExtraction,
   ReadinessBand,
+  VagueTermHit,
   VerifiedItem,
 } from "@/types/brief";
 import { computeReadinessScore } from "./readinessScore";
 import { verifyQuoteSpan } from "./matcher";
+import { detectVagueTerms } from "./vagueDetector";
 
 const isUnset = (val: string | undefined): boolean =>
   !val || val.trim() === "" || val.trim().toLowerCase() === "to be confirmed";
@@ -108,7 +110,6 @@ export function resolveItemInline(params: {
     );
   }
 
-  // Remove questions whose dimension is now fully confirmed (and has no remaining unclear/missing items)
   const remainingQuestions = params.questions.filter((q) => {
     const dimItems = updatedItems.filter((i) => i.dimension === q.dimension);
     return dimItems.some((i) => i.status !== "confirmed");
@@ -126,23 +127,29 @@ export function resolveItemInline(params: {
 }
 
 /**
- * Merges a verified follow-up client reply extraction into the current brief state
- * without overwriting manual User-Confirmed edits.
+ * Merges a verified follow-up client reply extraction into the current brief state:
+ * - Preserves manual User-Confirmed edits
+ * - Preserves unanswered Turn-0 questions on still-unresolved dimensions
+ * - Runs deterministic vague-term detection on the follow-up reply
  */
 export function mergeFollowUpResolution(params: {
   followUpText: string;
   sourceTurn: number;
   existingItems: VerifiedItem[];
   existingBrief: CompiledBriefData;
+  existingQuestions?: RawClientQuestion[];
   editedFields: EditedFieldsMap;
   followUpExtraction: RawLLMExtraction;
 }): {
   items: VerifiedItem[];
+  followUpVagueHits: VagueTermHit[];
   compiledBrief: CompiledBriefData;
   clientQuestions: RawClientQuestion[];
   readinessScore: number;
   readinessBand: ReadinessBand;
 } {
+  const followUpVagueHits = detectVagueTerms(params.followUpText);
+
   const verifiedNewItems: VerifiedItem[] = params.followUpExtraction.items
     .filter((i) => i.status !== "missing")
     .map((item) => {
@@ -150,6 +157,17 @@ export function mergeFollowUpResolution(params: {
       const unverifiedCitation = !match.matched;
       const finalStatus =
         item.status === "confirmed" && unverifiedCitation ? "unclear" : item.status;
+
+      const overlappingVague =
+        match.startOffset !== null && match.endOffset !== null
+          ? followUpVagueHits
+              .filter(
+                (v) =>
+                  v.startOffset < match.endOffset! &&
+                  v.endOffset > match.startOffset!
+              )
+              .map((v) => v.term)
+          : [];
 
       return {
         ...item,
@@ -161,14 +179,12 @@ export function mergeFollowUpResolution(params: {
         startOffset: match.startOffset,
         endOffset: match.endOffset,
         unverifiedCitation,
-        vagueTerms: [],
+        vagueTerms: overlappingVague,
         userConfirmed: false,
         sourceTurn: params.sourceTurn,
       };
     });
 
-  // Keep all existing confirmed/userConfirmed items; replace missing/unclear items
-  // on dimensions that now have a confirmed item from the follow-up.
   const newlyConfirmedDims = new Set(
     verifiedNewItems.filter((i) => i.status === "confirmed").map((i) => i.dimension)
   );
@@ -192,18 +208,29 @@ export function mergeFollowUpResolution(params: {
     }
   }
 
-  // Filter follow-up questions to only dimensions that still have unclear/missing items
   const unresolvedDims = new Set(
     mergedItems.filter((i) => i.status !== "confirmed").map((i) => i.dimension)
   );
-  const clientQuestions = params.followUpExtraction.clientQuestions.filter((q) =>
+
+  // Preserve unanswered existing questions on still-unresolved dimensions, then append new ones
+  const preservedQuestions = (params.existingQuestions ?? []).filter((q) =>
     unresolvedDims.has(q.dimension)
   );
+  const seenQuestions = new Set(
+    preservedQuestions.map((q) => q.question.trim().toLowerCase())
+  );
+  const newQuestions = params.followUpExtraction.clientQuestions.filter(
+    (q) =>
+      unresolvedDims.has(q.dimension) &&
+      !seenQuestions.has(q.question.trim().toLowerCase())
+  );
 
+  const clientQuestions = [...preservedQuestions, ...newQuestions];
   const readiness = computeReadinessScore(mergedItems);
 
   return {
     items: mergedItems,
+    followUpVagueHits,
     compiledBrief: updatedBrief,
     clientQuestions,
     readinessScore: readiness.score,

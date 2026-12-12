@@ -90,6 +90,18 @@ export function ExportBar({
     URL.revokeObjectURL(url);
   };
 
+  const handlePrintPdf = () => {
+    const prevTitle = document.title;
+    document.title = `BriefReady_Scope_Brief_${analysis.readinessScore}pct`;
+    const restore = () => {
+      document.title = prevTitle;
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.print();
+    setTimeout(restore, 1500);
+  };
+
   return (
     <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
       <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +134,7 @@ export function ExportBar({
 
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={handlePrintPdf}
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"
         >
           <Printer className="h-3.5 w-3.5" aria-hidden="true" />

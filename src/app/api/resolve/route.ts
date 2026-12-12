@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { extractWithFallback } from "@/lib/llm/fallback";
 import { mergeFollowUpResolution } from "@/lib/provenance/resolveMerge";
+import { isRateLimited } from "@/lib/rateLimit";
 import type {
   CompiledBriefData,
   EditedFieldsMap,
+  RawClientQuestion,
   VerifiedItem,
 } from "@/types/brief";
 
@@ -17,11 +19,19 @@ const ResolveRequestSchema = z.object({
   sourceTurn: z.number().int().min(1).default(1),
   existingItems: z.array(z.any()),
   existingBrief: z.any(),
+  existingQuestions: z.array(z.any()).default([]),
   editedFields: z.record(z.string(), z.boolean()).default({}),
 });
 
 export async function POST(req: Request) {
   try {
+    if (isRateLimited(req)) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const parsed = ResolveRequestSchema.safeParse(body);
     if (!parsed.success) {
@@ -36,6 +46,7 @@ export async function POST(req: Request) {
       sourceTurn,
       existingItems,
       existingBrief,
+      existingQuestions,
       editedFields,
     } = parsed.data;
 
@@ -47,6 +58,7 @@ export async function POST(req: Request) {
       sourceTurn,
       existingItems: existingItems as VerifiedItem[],
       existingBrief: existingBrief as CompiledBriefData,
+      existingQuestions: existingQuestions as RawClientQuestion[],
       editedFields: editedFields as EditedFieldsMap,
       followUpExtraction: extraction,
     });

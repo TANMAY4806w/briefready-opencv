@@ -9,7 +9,9 @@ import {
   HelpCircle,
   Loader2,
   MessageSquarePlus,
+  Plus,
   Quote,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import type {
@@ -415,9 +417,32 @@ export function ReviewPane({
             </div>
 
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 mb-2">
-                Deliverables Checklist (Editable)
-              </h3>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Deliverables Checklist (Editable)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateBrief({
+                      ...compiledBrief,
+                      deliverablesChecklist: [
+                        ...compiledBrief.deliverablesChecklist,
+                        {
+                          id: `del-${Date.now()}`,
+                          item: "New deliverable",
+                          status: "confirmed",
+                          userConfirmed: true,
+                        },
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                  Add Item
+                </button>
+              </div>
               <div className="space-y-2">
                 {compiledBrief.deliverablesChecklist.map((del, idx) => (
                   <div
@@ -463,6 +488,86 @@ export function ReviewPane({
                         {del.status}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      aria-label={`Remove deliverable ${idx + 1}`}
+                      onClick={() => {
+                        const next = compiledBrief.deliverablesChecklist.filter(
+                          (_, i) => i !== idx
+                        );
+                        onUpdateBrief({ ...compiledBrief, deliverablesChecklist: next });
+                      }}
+                      className="text-slate-400 hover:text-rose-600 cursor-pointer p-0.5"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Functional Requirements (Editable)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateBrief(
+                      {
+                        ...compiledBrief,
+                        functionalRequirements: [
+                          ...compiledBrief.functionalRequirements,
+                          "New requirement",
+                        ],
+                      },
+                      "functionalRequirements"
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                  Add Req
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {compiledBrief.functionalRequirements.map((req, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      aria-label={`Functional requirement ${idx + 1}`}
+                      value={req}
+                      onChange={(e) => {
+                        const next = [...compiledBrief.functionalRequirements];
+                        next[idx] = e.target.value;
+                        onUpdateBrief(
+                          { ...compiledBrief, functionalRequirements: next },
+                          "functionalRequirements"
+                        );
+                      }}
+                      className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove requirement ${idx + 1}`}
+                      onClick={() => {
+                        const next = compiledBrief.functionalRequirements.filter(
+                          (_, i) => i !== idx
+                        );
+                        onUpdateBrief(
+                          {
+                            ...compiledBrief,
+                            functionalRequirements:
+                              next.length > 0 ? next : ["To be confirmed"],
+                          },
+                          "functionalRequirements"
+                        );
+                      }}
+                      className="text-slate-400 hover:text-rose-600 cursor-pointer p-1"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -526,23 +631,53 @@ export function ReviewPane({
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={handleCopyQuestions}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"
-              >
-                {copiedQuestions ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    Copied Questions!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    Copy All Questions
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateQuestions([
+                      ...questions,
+                      {
+                        id: `q-custom-${Date.now()}`,
+                        priority: "P1",
+                        dimension: "deliverables",
+                        question: "New clarification question",
+                        reason: "Added manually by builder.",
+                      },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyQuestions}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"
+                >
+                  {copiedQuestions ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copied Questions!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copy All Questions
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-3">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-blue-800 mb-1">
+                Ready-to-Send Preview ({questionTone})
+              </div>
+              <pre className="whitespace-pre-wrap font-sans text-xs text-slate-700 leading-relaxed">
+                {formatClientQuestions(questions, questionTone)}
+              </pre>
             </div>
 
             {questions.length === 0 ? (
@@ -570,6 +705,16 @@ export function ReviewPane({
                         <HelpCircle className="h-3 w-3" aria-hidden="true" />
                         {q.priority} &bull; {DIMENSION_TITLES[q.dimension]}
                       </span>
+                      <button
+                        type="button"
+                        aria-label={`Remove question ${idx + 1}`}
+                        onClick={() =>
+                          onUpdateQuestions(questions.filter((_, i) => i !== idx))
+                        }
+                        className="text-slate-400 hover:text-rose-600 cursor-pointer p-0.5"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
                     </div>
                     <input
                       type="text"
