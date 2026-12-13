@@ -25,7 +25,7 @@
 
 ### 3. Multi-Turn Resolution, Editing & Export
 - **Inline Card Resolution (R3):** `Resolve` button on any `Unclear`/`Missing` card upgrades it to `USER-CONFIRMED`, updates unset brief fields, removes answered questions, and increases Readiness Score live.
-- **Paste Client Follow-Up Reply (`POST /api/resolve`, R3):** Appends `Client Follow-up Reply #N` to `OriginalPane`, quote-locks new claims, runs vague-term detection on the reply, preserves unanswered Turn-0 questions, and protects manual `User-Confirmed` edits.
+- **Paste Client Follow-Up Reply (`POST /api/resolve`, R3):** Includes a 1-click **Try sample reply** helper; appends `Client Follow-up Reply #N` to `OriginalPane`, quote-locks new claims, runs vague-term detection on the reply, preserves unanswered Turn-0 questions, and protects manual `User-Confirmed` edits.
 - **Full Inline Brief & Checklist Editor:** Edit `Project Goal`, `Deliverables Checklist` (check/uncheck, `+ Add Item`, delete), `Functional Requirements` (`+ Add Req`, delete), `Timeline`, `Constraints & Ownership`, and `Definition of Done`, persisted to `localStorage`.
 - **Risk-Ranked Client Questions (`P0` / `P1` / `P2`) + Tone Selector (R3):** Edit, add, or remove questions; switch **Concise / Friendly / Formal** with a live **Ready-to-Send Preview** box and 1-click **Copy All Questions**.
 - **Client-Named `.md` & Multi-Page Print/PDF Export (R3):** `Copy Full Brief`, `Export .md`, `Print / Save PDF` (classic Navy/Slate A4 layout with `break-inside: avoid` per card and dynamic filename based on the client's project goal, e.g. `BriefReady_Create_modern_website_67pct.pdf`), and `Recent Drafts` switcher.

@@ -183,28 +183,42 @@ export function ReviewPane({
               {followUpError}
             </p>
           )}
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => setShowFollowUpBox(false)}
-              className="rounded-md px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/60 cursor-pointer"
+              onClick={() => {
+                setFollowUpText(
+                  "Target launch is 20th Dec, budget is $1,200, and our marketing lead will provide all photos and copy."
+                );
+                setFollowUpError(null);
+              }}
+              className="rounded border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 cursor-pointer"
             >
-              Cancel
+              Try sample reply
             </button>
-            <button
-              type="submit"
-              disabled={resolvingFollowUp}
-              className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
-            >
-              {resolvingFollowUp ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  Merging &amp; Re-Scoring...
-                </>
-              ) : (
-                "Apply Reply & Re-Score"
-              )}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowFollowUpBox(false)}
+                className="rounded-md px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/60 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={resolvingFollowUp}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+              >
+                {resolvingFollowUp ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Merging &amp; Re-Scoring...
+                  </>
+                ) : (
+                  "Apply Reply & Re-Score"
+                )}
+              </button>
+            </div>
           </div>
         </form>
       )}
