@@ -25,13 +25,19 @@ body {
 @media print {
   @page {
     size: A4;
-    margin: 15mm;
+    margin: 14mm 15mm;
   }
   .no-print {
     display: none !important;
   }
   .print-only {
     display: block !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-only * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   body {
     background: #ffffff !important;
