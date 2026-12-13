@@ -6,13 +6,33 @@
 
 ---
 
-## Core Features & Round 3 Improvements
-- **Split-Pane Provenance:** Keeps the immutable original client request on the left and the structured review on the right with click-to-highlight source spans (`[startOffset, endOffset]`).
-- **Deterministic Verbatim Quote-Locking:** Every `Confirmed` or `Unclear` item must match an exact substring in the original text—unverified claims are automatically downgraded.
-- **Epistemic Triage & Scope Readiness Score (0–100%):** Separates `Confirmed` facts, `Unclear` wording (`modern`, `ASAP`, `quickly`), and `Missing` decisions locked to `"To be confirmed"`, with a monotonic readiness score.
-- **Inline Clarification Resolution & Live Re-Scoring (R3):** Resolve `Unclear`/`Missing` items inline or paste a client's follow-up reply (`POST /api/resolve`) to update the brief and score live without overwriting manual `User-Confirmed` edits.
-- **Project-Type Archetype Lenses (R3):** Selectable lenses (*General*, *Marketing Website*, *Web / Mobile App*, *UI / UX Design*) that flag domain-specific missing decisions.
-- **Tone Selector, Print/PDF & Refresh Persistence (R3):** Copy client questions in *Concise*, *Friendly*, or *Formal* tone; export `.md` or clean A4 Print/PDF; auto-restore active drafts from `localStorage` on page refresh.
+## Complete Feature Inventory (Every Feature Built)
+
+### 1. Input, Samples & Guardrails
+- **Single-Request Paste Workspace** with live character counter (`0 / 12,000 chars`) and inline validation (`< 15` chars intercepted before LLM calls).
+- **3 One-Click Curated Sample Briefs** (*Vague Fitness Website*, *Partial Marketplace App*, *Structured SaaS Redesign*).
+- **4 Project-Type Archetype Lenses (R3):** *General*, *Marketing Website*, *Web / Mobile App*, and *UI / UX Design* — switches instantaneously client-side even after an analysis is already loaded.
+- **New Brief Reset & Refresh Auto-Restore:** One-click reset plus automatic `localStorage` draft restoration on page reload.
+
+### 2. Zero-Assumption Provenance & Triage Engine
+- **Split-Pane Immutable Original Request (`OriginalPane`):** Keeps raw client wording + follow-up replies visible side-by-side with color-coded highlights (green = confirmed, amber = unclear/vague, blue = selected evidence).
+- **Two-Pass Substring Quote-Locking (`matcher.ts`):** Verifies every `Confirmed` and `Unclear` quote against `rawText` (including smart-quotes & whitespace back-mapping) and attaches `[startOffset, endOffset]`.
+- **Click-to-Highlight Evidence:** Clicking any triage card scrolls to and highlights the exact quoted substring in the left pane.
+- **Auto-Downgrade Anti-Hallucination Gate (`gate.ts`):** Automatically downgrades any `Confirmed` claim whose quote isn't found verbatim in the source text.
+- **Deterministic Vague-Term Lexicon (`vagueDetector.ts`):** Flags subjective/ambiguous qualifiers (*modern, simple, clean, ASAP, quickly, fast, around 50k, like X, etc.*).
+- **`To be confirmed` Enforcement:** Missing dimensions are never invented by AI and remain strictly locked to `"To be confirmed"`.
+- **Monotonic Scope Readiness Score (0–100%):** Dimension-averaged formula (`Ready to Quote` ≥ 80%, `Clarify First` 45–79%, `High Risk` < 45%).
+
+### 3. Multi-Turn Resolution, Editing & Export
+- **Inline Card Resolution (R3):** `Resolve` button on any `Unclear`/`Missing` card upgrades it to `USER-CONFIRMED`, updates unset brief fields, removes answered questions, and increases Readiness Score live.
+- **Paste Client Follow-Up Reply (`POST /api/resolve`, R3):** Appends `Client Follow-up Reply #N` to `OriginalPane`, quote-locks new claims, runs vague-term detection on the reply, preserves unanswered Turn-0 questions, and protects manual `User-Confirmed` edits.
+- **Full Inline Brief & Checklist Editor:** Edit `Project Goal`, `Deliverables Checklist` (check/uncheck, `+ Add Item`, delete), `Functional Requirements` (`+ Add Req`, delete), `Timeline`, `Constraints & Ownership`, and `Definition of Done`, persisted to `localStorage`.
+- **Risk-Ranked Client Questions (`P0` / `P1` / `P2`) + Tone Selector (R3):** Edit, add, or remove questions; switch **Concise / Friendly / Formal** with a live **Ready-to-Send Preview** box and 1-click **Copy All Questions**.
+- **Client-Named `.md` & Multi-Page Print/PDF Export (R3):** `Copy Full Brief`, `Export .md`, `Print / Save PDF` (classic Navy/Slate A4 layout with `break-inside: avoid` per card and dynamic filename based on the client's project goal, e.g. `BriefReady_Create_modern_website_67pct.pdf`), and `Recent Drafts` switcher.
+
+### 4. Backend Resilience & Security
+- **3-Provider LLM Fallback Chain:** `Groq (openai/gpt-oss-120b)` &rarr; `OpenRouter (google/gemini-4-hydrogen)` &rarr; `Gemini (gemini-flash-latest)` with 12s timeouts and 1 schema-repair retry.
+- **Prompt-Injection & XSS Protection:** `<client_request>` XML delimiters in prompts, zero `dangerouslySetInnerHTML`, server-side API key isolation, and per-IP sliding-window rate limiting (`25 req/min`).
 
 ---
 

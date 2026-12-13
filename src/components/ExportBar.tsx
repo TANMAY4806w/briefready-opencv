@@ -62,6 +62,24 @@ ${qLines}
 `;
 }
 
+export function buildBriefFilename(
+  projectGoal: string,
+  rawText: string,
+  readinessScore: number
+): string {
+  const source =
+    projectGoal && projectGoal.trim().toLowerCase() !== "to be confirmed"
+      ? projectGoal
+      : rawText;
+  const slug = source
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 5)
+    .join("_");
+  return `BriefReady_${slug || "Scope_Brief"}_${readinessScore}pct`;
+}
+
 export function ExportBar({
   analysis,
   compiledBrief,
@@ -85,14 +103,22 @@ export function ExportBar({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `briefready-${analysis.requestId.slice(0, 8)}.md`;
+    a.download = `${buildBriefFilename(
+      compiledBrief.projectGoal,
+      analysis.rawText,
+      analysis.readinessScore
+    )}.md`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const handlePrintPdf = () => {
     const prevTitle = document.title;
-    document.title = `BriefReady_Scope_Brief_${analysis.readinessScore}pct`;
+    document.title = buildBriefFilename(
+      compiledBrief.projectGoal,
+      analysis.rawText,
+      analysis.readinessScore
+    );
     const restore = () => {
       document.title = prevTitle;
       window.removeEventListener("afterprint", restore);
