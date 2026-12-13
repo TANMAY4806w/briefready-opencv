@@ -2,7 +2,7 @@
 
 ## 1. Component-Wise Unit & Edge-Case Suite (`npx vitest run`)
 - **Total Suites:** 5 (`tests/provenance.test.ts`, `tests/api.test.ts`, `tests/resolve.test.ts`, `tests/archetypes.test.ts`, `tests/export.test.ts`)
-- **Total Tests:** **19 / 19 Passed** (0 failed, 0 skipped)
+- **Total Tests:** **20 / 20 Passed** (0 failed, 0 skipped)
 - **Covered Components:**
   - `verifyQuoteSpan` (exact match, smart-quote/newline/whitespace back-mapping, emoji/unicode offsets, null/empty/fabricated rejection)
   - `detectVagueTerms` (subjective adjectives, approximate budgets, reference-app comparisons, `etc.`)

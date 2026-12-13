@@ -27,5 +27,5 @@ BriefReady decouples **semantic extraction** (LLM) from **epistemic verification
 | **Empty, Ultra-Short (<15 chars) & >12k Inputs** | Rejected at `/api/analyze` with HTTP `400` before any LLM call | `tests/api.test.ts` |
 | **Provider Rate Limits (429) & Timeouts** | 12s `AbortController` timeout + automatic failover across `Groq → OpenRouter → Gemini` | `tests/api.test.ts` |
 | **Malformed LLM JSON** | Fence stripping + brace extraction + 1 automatic schema-repair retry before failing over | `tests/api.test.ts` |
-| **Per-IP Abuse / Key Exhaustion** | In-memory sliding-window rate limiter (25 req / 60s per IP) returning HTTP `429` | `src/app/api/analyze/route.ts` |
+| **Per-IP Abuse / Key Exhaustion** | Shared in-memory sliding-window rate limiter (25 req / 60s per IP) across `/api/analyze` & `/api/resolve` returning HTTP `429` | `src/lib/rateLimit.ts` |
 | **XSS Injection in Client Text** | Zero `dangerouslySetInnerHTML`; all text and highlighted spans render via safe React text nodes | `src/components/OriginalPane.tsx` |

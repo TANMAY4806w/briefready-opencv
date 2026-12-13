@@ -41,7 +41,7 @@
 - **Backend & Validation:** Next.js Route Handlers (`/api/analyze`, `/api/resolve`), `zod`
 - **AI Extraction (Multi-Provider Fallback):** Groq (`openai/gpt-oss-120b`) &rarr; OpenRouter (`google/gemini-4-hydrogen`) &rarr; Gemini (`gemini-flash-latest`)
 - **Verification Core:** Pure TypeScript Deterministic Provenance Gate (`src/lib/provenance/`)
-- **Testing & Eval:** Vitest (**19/19 unit tests**) + 16-case Golden Dataset (`scripts/eval-golden.mjs`)
+- **Testing & Eval:** Vitest (**20/20 unit tests**) + 16-case Golden Dataset (`scripts/eval-golden.mjs`)
 
 ---
 
@@ -63,7 +63,7 @@ OPENROUTER_API_KEY=your_openrouter_key
 Run the development server and test suites:
 ```bash
 npm run dev                 # http://localhost:3000
-npx vitest run              # 19/19 component & edge-case tests
+npx vitest run              # 20/20 component & edge-case tests
 npm run build               # production TypeScript & Next.js build
 node scripts/eval-golden.mjs # 16-case live Golden Dataset evaluation
 ```
@@ -72,7 +72,7 @@ node scripts/eval-golden.mjs # 16-case live Golden Dataset evaluation
 
 ## Repository Reference Docs
 - [`docs/ARCHITECTURE_AND_EDGE_CASES.md`](docs/ARCHITECTURE_AND_EDGE_CASES.md) — 3-stage pipeline & backend/security edge cases handled
-- [`docs/EVALUATION_REPORT.md`](docs/EVALUATION_REPORT.md) — 19/19 Vitest & 16-case Golden Dataset evaluation results
+- [`docs/EVALUATION_REPORT.md`](docs/EVALUATION_REPORT.md) — 20/20 Vitest & 16-case Golden Dataset evaluation results
 - [`docs/BriefReady_Problem_Statement.txt`](docs/BriefReady_Problem_Statement.txt) — Official hackathon problem statement & rules
 - [`docs/BriefReady_Team_OpenCV_Round1_Plan.pdf`](docs/BriefReady_Team_OpenCV_Round1_Plan.pdf) — Team OpenCV's Round 1 architecture & product plan
 
